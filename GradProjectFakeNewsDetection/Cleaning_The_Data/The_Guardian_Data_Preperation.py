@@ -1,104 +1,113 @@
-import zipfile
-import os
-import json
-from pprint import pprint
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-import re
+import argparse
+import sys
 from collections import Counter
-#%matplotlib inline
-#%config InlineBackend.figure_format = 'retina'
+from pathlib import Path
 
-# First file to start with
-df = pd.read_json("/Users/asus/desktop/Class 4/2/Graduation Project II/GradProjectFakeNewsDetection/GradProjectFakeNewsDetection/tempdata/articles/2017-05-01.json")
+import pandas as pd
 
-# Combining all json files to a one data frame
-count = 0
-for filename in os.listdir("/Users/asus/desktop/Class 4/2/Graduation Project II/GradProjectFakeNewsDetection/GradProjectFakeNewsDetection/tempdata/news_of_interest/"):
-    count+=1
-    if count>2:
-        file_path = "/Users/asus/desktop/Class 4/2/Graduation Project II/GradProjectFakeNewsDetection/GradProjectFakeNewsDetection/tempdata/articles/" + filename
-        df_ = pd.read_json(file_path , encoding='uth-8')
-        df = pd.concat(objs= [df,df_], axis=0,ignore_index=True)
-        
-        # To see the progress, print the number of the file
-        if count%100 ==0:
-            print("This is the ",count,"th file -->")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-# Getting bodytext from the dataframe
-lst = []
-for i in range(df.shape[0]):
-    lst.append(df.fields[i]["bodyText"])
+from GradProjectFakeNewsDetection.utils import (
+    DATA_DIR,
+    TEMPDATA_DIR,
+    clean_text_series,
+    ensure_parent_dir,
+)
 
-# Creating a column with bodytext
-df["bodyText"] = lst
+TARGET_SECTIONS = {"US news", "Business", "Politics", "World news"}
 
-# Getting headlines from the dataframe
-lst_head = []
-for i in range(df.shape[0]):
-        lst_head.append(df.fields[i]["headline"])
 
-# Creating a column with headline
-df["headline"] = lst_head
+def prepare_guardian_data(
+    articles_dir=TEMPDATA_DIR / "articles",
+    output_csv=DATA_DIR / "Clean_TheGuardian_Combined_No_Slash.csv",
+):
+    articles_path = Path(articles_dir)
+    json_files = sorted(articles_path.glob("*.json"))
+    if not json_files:
+        raise FileNotFoundError(
+            f"No Guardian article JSON files found in {articles_path}. "
+            "Run Scraping_Data/TheGuardian_Scraping_Data.py first or pass --articles-dir."
+        )
 
-# Getting rid of the embty bodies
-df = df[df.bodyText != ""]
+    # Combining all json files into a single DataFrame
+    frames = []
+    for count, file_path in enumerate(json_files, start=1):
+        df_ = pd.read_json(file_path, encoding="utf-8")
+        if not df_.empty:
+            frames.append(df_)
+        if count % 100 == 0:
+            print(f"Processed {count} files -->")
 
-# Total Number of Articles
-df.shape
+    df = pd.concat(frames, axis=0, ignore_index=True)
 
-# Filtering articles based on topics
-df = df[(df.sectionName == 'US news') | (df.sectionName == 'Business') | (df.sectionName == 'Politics') | (df.sectionName == 'World news')]
+    # Extracting bodyText and headline from the nested fields column
+    df["bodyText"] = df["fields"].apply(
+        lambda field: field.get("bodyText", "") if isinstance(field, dict) else ""
+    )
+    df["headline"] = df["fields"].apply(
+        lambda field: field.get("headline", "") if isinstance(field, dict) else ""
+    )
 
-# Getting to see the dataframe info (data type, non-null value etc.)
-df.info()
+    # Getting rid of empty bodies
+    df = df[df["bodyText"] != ""].copy()
 
-# To see how many articles in each category
-Counter(df.sectionName)
+    # Filtering articles based on topics
+    df = df[df["sectionName"].isin(TARGET_SECTIONS)].reset_index(drop=True)
 
-# Overview for the dataframe
-df.head()
+    # Overview of the DataFrame
+    df.info()
+    print("Section counts:", Counter(df["sectionName"]))
+    print(df.head())
+    if "webPublicationDate" in df.columns and not df.empty:
+        print(
+            "Publication date range:",
+            df["webPublicationDate"].min(),
+            "to",
+            df["webPublicationDate"].max(),
+        )
 
-# Publication data range
-df.webPublicationDate.min() ,df.webPublicationDate.max()
+    # Removing non-ASCII characters and newline characters
+    df_clean = df.copy()
+    df_clean["bodyText"] = clean_text_series(df_clean["bodyText"])
+    df_clean["headline"] = clean_text_series(df_clean["headline"])
 
-for idx,item in enumerate(df_test.bodyText):
-    df_test.bodyText[idx] = re.sub('[^\x00-\x7F]+', "", item)
-    if idx%500 == 0:
-        print('Here is the ',idx,'th item')
+    # Saving the cleaned data into CSV file
+    out_path = ensure_parent_dir(output_csv)
+    df_clean.to_csv(out_path, index=False)
 
-for idx,item in enumerate(df_test.headline):
-    df_test.headline[idx] = re.sub('[^\x00-\x7F]+', "", item)
-    if idx%500 == 0:
-        print('Here is the ',idx,'th item')
+    # Reading back to verify the saved CSV
+    df_verified = pd.read_csv(out_path)
+    df_verified.info()
 
-for idx, item in enumerate(df_test.bodyText):
-    df_test.bodyText[idx] = re.sub('(\\n)',"",item)
-    if idx%500 == 0:
-        print('Here is the ',idx,'th item')
+    lengths = [len(str(item)) for item in df_clean["bodyText"]]
+    if lengths:
+        min_len = min(lengths)
+        max_len = max(lengths)
+        total_len = sum(lengths)
+    else:
+        min_len = max_len = total_len = 0
 
-for idx, item in enumerate(df_test.headline):
-    df_test.headline[idx] = re.sub('(\\n)',"",item)
-    if idx%500 == 0:
-        print('Here is the ',idx,'th item')
+    print(
+        f"Min character count: {min_len}\n"
+        f"Max character count: {max_len}\n"
+        f"Total character count: {total_len}"
+    )
+    return df_clean
 
-# Saving the cleaned data into csv file
-df_test.to_csv("/Users/asus/desktop/Class 4/2/Graduation Project II/GradProjectFakeNewsDetection/GradProjectFakeNewsDetection/tempdata/Clean_TheGuardian_Combined_No_Slash.csv")
 
-# Reading the cleaned data into data frame
-df_test = pd.read_csv("/Users/asus/desktop/Class 4/2/Graduation Project II/GradProjectFakeNewsDetection/GradProjectFakeNewsDetection/tempdata/Clean_TheGuardian_Combined_No_Slash.csv")
+def main():
+    parser = argparse.ArgumentParser(description="Prepare and clean scraped Guardian JSON articles.")
+    parser.add_argument("--articles-dir", type=Path, default=TEMPDATA_DIR / "articles")
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=DATA_DIR / "Clean_TheGuardian_Combined_No_Slash.csv",
+    )
+    args = parser.parse_args()
+    prepare_guardian_data(articles_dir=args.articles_dir, output_csv=args.output)
 
-df_test.info()
 
-sum_ = 0
-max_ = 0
-min_ = 9999
-for item in df.bodyText:
-    sum_+=len(item)
-    if len(item)>max_:
-        max_ = len(item)
-    if len(item)<min:
-        min_ = len(item)
-
-print("Min number of word count",min_ ,"\nMax number of word count",max_,"\nTotal number of word count", sum_)
+if __name__ == "__main__":
+    main()
