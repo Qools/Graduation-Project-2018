@@ -86,11 +86,38 @@ def train_and_save_all(dataset_csv=None, verbose=True):
     t0 = time.time()
     if verbose:
         print(f"Loading dataset from {csv_path} ...", flush=True)
-    df_all = pd.read_csv(csv_path, usecols=["body", "fakeness"]).dropna()
-    X_body_text = df_all["body"].astype(str).values
-    y = df_all["fakeness"].astype(int).values
+
+    header_cols = list(pd.read_csv(csv_path, nrows=0).columns)
+    text_col = next(
+        (c for c in ("body", "text", "bodyText", "content") if c in header_cols),
+        None,
+    )
+    label_col = next(
+        (c for c in ("fakeness", "label") if c in header_cols),
+        None,
+    )
+    if text_col is None or label_col is None:
+        raise ValueError(
+            f"Expected text column ('body'/'text') and label column ('fakeness'/'label') "
+            f"in {csv_path}, but found columns: {header_cols}"
+        )
+
+    df_all = pd.read_csv(csv_path, usecols=[text_col, label_col]).dropna()
+    X_body_text = df_all[text_col].astype(str).values
+    y = df_all[label_col].astype(int).values
+    unique_classes = sorted(set(y.tolist()))
+    if len(unique_classes) < 2:
+        raise ValueError(
+            f"Training requires both real (0) and fake (1) articles, but {csv_path} "
+            f"only contains class {unique_classes}. Use the combined Complete_DataSet_Clean.csv "
+            "(containing NYT/Guardian real news + Kaggle fake news), not FakeNews_Clean_All.csv."
+        )
     if verbose:
-        print(f"Loaded {len(df_all):,} articles in {time.time() - t0:.1f}s.", flush=True)
+        print(
+            f"Loaded {len(df_all):,} articles (columns: '{text_col}', '{label_col}', "
+            f"classes: {unique_classes}) in {time.time() - t0:.1f}s.",
+            flush=True,
+        )
 
     t1 = time.time()
     if verbose:
