@@ -33,6 +33,11 @@ def main():
         action="store_true",
         help="Train and save the models, then exit without starting the web server.",
     )
+    parser.add_argument(
+        "--update-charts",
+        action="store_true",
+        help="Regenerate the 3 learning curve PNGs in FakeNewsDetection/static/ during training.",
+    )
     parser.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "5000")))
     parser.add_argument("--no-browser", action="store_true")
@@ -40,7 +45,11 @@ def main():
 
     if args.retrain or args.train_only or not models_exist():
         print("Training models from Complete_DataSet_Clean.csv ...", flush=True)
-        train_and_save_all(dataset_csv=args.dataset, verbose=True)
+        train_and_save_all(
+            dataset_csv=args.dataset,
+            verbose=True,
+            update_charts=args.update_charts,
+        )
         if args.train_only:
             return
 

@@ -51,6 +51,9 @@
     <Compile Include="Modeling_and_Grid_Search\Grid_Search.py">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Scraping_Data\Build_Modern_Dataset.py">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Scraping_Data\Scraping_NYT_Data.py">
       <SubType>Code</SubType>
     </Compile>

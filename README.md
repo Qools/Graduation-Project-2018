@@ -30,7 +30,17 @@ The web app opens at `http://127.0.0.1:5000` with:
 - **To Test News** — Live fake-vs-real news classification using **Logistic Regression**, **Random Forest**, or **XGBoost** (loaded instantly from pre-trained models in `FakeNews/FakeNewsDetection/saved_models/`).
 - **Results** — History of all checked articles and classifier verdicts.
 
-*(To retrain the web app's models from scratch, place `Complete_DataSet_Clean.csv` in `FakeNews/` or set `FAKE_NEWS_DATASET_CSV`, delete `FakeNews/FakeNewsDetection/saved_models/`, and run `python FakeNews/run.py`.)*
+*(To retrain the web app's models from scratch, run `python FakeNews/run.py --retrain --update-charts`.)*
+
+### Build a Fresh Modern Dataset (250,000 Balanced Articles)
+
+To replace the 2016–2018 corpus with a fresh, deduplicated 50/50 balanced dataset (live 2026 Guardian/BBC RSS + optional 2024–2026 Guardian API + 2020–2025 BBC News + verified Hugging Face corpora: WELFake, fake-news-80k, GonzaloA, OpenSources) and retrain all 3 models:
+
+```bash
+python GradProjectFakeNewsDetection/Scraping_Data/Build_Modern_Dataset.py --total 250000 --retrain --update-charts
+```
+
+*(Optional: pass `--guardian-api-key YOUR_KEY` or set `GUARDIAN_API_KEY` from [The Guardian Open Platform](https://open-platform.theguardian.com/access/) to also include up to 20,000 full 2024–2026 Guardian articles.)*
 
 ## Project Structure
 
