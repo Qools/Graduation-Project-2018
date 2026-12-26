@@ -1,8 +1,10 @@
 """Shared TF-IDF vectorizer and classifier cache/training manager for the Flask app."""
 
+import argparse
 import inspect
 import json
 import os
+import time
 from pathlib import Path
 
 import joblib
@@ -28,6 +30,11 @@ MODEL_FILES = {
 }
 
 _CACHE = {"vectorizer": None, "models": {}, "metrics": None}
+
+
+def models_exist():
+    """Return True if the vectorizer and all three trained models exist on disk."""
+    return VECTORIZER_FILE.exists() and all(path.exists() for path in MODEL_FILES.values())
 
 
 def _create_tfidf_vectorizer():
@@ -71,17 +78,31 @@ def find_dataset_csv():
     )
 
 
-def train_and_save_all(dataset_csv=None):
+def train_and_save_all(dataset_csv=None, verbose=True):
     """Train TF-IDF + Logistic Regression, Random Forest, and XGBoost and save to disk."""
     csv_path = Path(dataset_csv) if dataset_csv else find_dataset_csv()
     SAVED_MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
+    t0 = time.time()
+    if verbose:
+        print(f"Loading dataset from {csv_path} ...", flush=True)
     df_all = pd.read_csv(csv_path, usecols=["body", "fakeness"]).dropna()
     X_body_text = df_all["body"].astype(str).values
     y = df_all["fakeness"].astype(int).values
+    if verbose:
+        print(f"Loaded {len(df_all):,} articles in {time.time() - t0:.1f}s.", flush=True)
 
+    t1 = time.time()
+    if verbose:
+        print("Fitting TF-IDF vectorizer ...", flush=True)
     tfidf = _create_tfidf_vectorizer()
     X_body_tfidf = tfidf.fit_transform(X_body_text)
+    if verbose:
+        print(
+            f"TF-IDF matrix shape: {X_body_tfidf.shape} ({time.time() - t1:.1f}s).",
+            flush=True,
+        )
+
     X_train, X_test, y_train, y_test = train_test_split(
         X_body_tfidf, y, test_size=0.2, random_state=1234
     )
@@ -104,17 +125,26 @@ def train_and_save_all(dataset_csv=None):
     _CACHE["vectorizer"] = tfidf
 
     for name, clf in classifiers.items():
+        ts = time.time()
+        if verbose:
+            print(f"Training {name} ...", flush=True)
         clf.fit(X_train, y_train)
         preds = clf.predict(X_test)
-        metrics["models"][name] = {
-            "f1_macro": round(float(f1_score(y_test, preds, average="macro") * 100), 2),
-            "accuracy": round(float(accuracy_score(y_test, preds) * 100), 2),
-        }
+        f1 = round(float(f1_score(y_test, preds, average="macro") * 100), 2)
+        acc = round(float(accuracy_score(y_test, preds) * 100), 2)
+        metrics["models"][name] = {"f1_macro": f1, "accuracy": acc}
         joblib.dump(clf, MODEL_FILES[name], compress=3)
         _CACHE["models"][name] = clf
+        if verbose:
+            print(
+                f"  -> {name}: F1={f1:.2f}%, Accuracy={acc:.2f}% ({time.time() - ts:.1f}s)",
+                flush=True,
+            )
 
     METRICS_FILE.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     _CACHE["metrics"] = metrics
+    if verbose:
+        print(f"Saved all models and metrics to {SAVED_MODELS_DIR}", flush=True)
     return metrics
 
 
@@ -150,3 +180,21 @@ def get_model_metrics():
         _CACHE["metrics"] = json.loads(METRICS_FILE.read_text(encoding="utf-8"))
         return _CACHE["metrics"]
     return None
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Train and save TF-IDF, Logistic Regression, Random Forest, and XGBoost models."
+    )
+    parser.add_argument(
+        "--dataset",
+        type=Path,
+        default=None,
+        help="Path to Complete_DataSet_Clean.csv (auto-detected if omitted).",
+    )
+    args = parser.parse_args()
+    train_and_save_all(dataset_csv=args.dataset, verbose=True)
+
+
+if __name__ == "__main__":
+    main()
