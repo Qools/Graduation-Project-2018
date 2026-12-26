@@ -1,0 +1,19 @@
+﻿{% extends "_layout.html" %}
+{% block content %}
+<h1>Results for Previous News</h1>
+    {% for news in news %}
+<article class="media content-section">
+    <div class="media-body">
+        <div class="article-metadata">
+            <a class="mr-2" href="#">{{ news.sender.username }}</a>
+            <small class="text-muted">{{ news.datePosted.strftime('%Y-%m-%d') }}</small>
+        </div>
+        <h2 class="article-title">{{ news.title }}</h2>
+        <p class="article-content">{{ news.content }}</p>
+        <div class="alert alert-info">
+            <p class="article-content text">{{ news.result }}</p>
+        </div>
+    </div>
+</article>
+    {% endfor %}
+{% endblock content %}
