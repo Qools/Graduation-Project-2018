@@ -30,7 +30,7 @@ class News(db.Model):
         default=lambda: datetime.now(timezone.utc),
     )
     content = db.Column(db.Text, nullable=False)
-    result = db.Column(db.String(60), nullable=False)
+    result = db.Column(db.String(140), nullable=False)
     user_id = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
 
     def __repr__(self):

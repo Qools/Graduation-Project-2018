@@ -68,6 +68,8 @@ BBC_MONTHS = [
     if not (year == 2025 and month > 6)
 ]
 
+# Exclude partisan 'bias' / 'political' opinion domains from fake news so
+# legitimate political news tweets are not mislabeled as fake.
 FAKE_OPENSOURCES_TYPES = {
     "fake",
     "conspiracy",
@@ -76,7 +78,6 @@ FAKE_OPENSOURCES_TYPES = {
     "rumor",
     "clickbait",
     "satire",
-    "bias",
 }
 
 _TAG_RE = re.compile(r"<[^>]+>")

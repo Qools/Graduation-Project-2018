@@ -48,13 +48,13 @@
         Dataset from Kaggle.com is used as fake news training set.</p>
         {% if metrics and metrics.models %}
         <p class="article-content">
-            Results of training for Logistic Regression are F1 Score {{ metrics.models.logistic_regression.f1_macro }}% and Accuracy Score {{ metrics.models.logistic_regression.accuracy }}%.
+            Results of training for Logistic Regression are F1 Score {{ metrics.models.logistic_regression.f1_macro }}% and Accuracy Score {{ metrics.models.logistic_regression.accuracy }}%{% if metrics.models.logistic_regression.short_text_accuracy %} (Short-text/Tweet Accuracy: {{ metrics.models.logistic_regression.short_text_accuracy }}%){% endif %}.
         </p>
         <p class="article-content">
-            Results of training for Random Forest are F1 Score {{ metrics.models.random_forest.f1_macro }}% and Accuracy Score {{ metrics.models.random_forest.accuracy }}%.
+            Results of training for Random Forest are F1 Score {{ metrics.models.random_forest.f1_macro }}% and Accuracy Score {{ metrics.models.random_forest.accuracy }}%{% if metrics.models.random_forest.short_text_accuracy %} (Short-text/Tweet Accuracy: {{ metrics.models.random_forest.short_text_accuracy }}%){% endif %}.
         </p>
         <p class="article-content">
-            Results of training for XGBoost are F1 Score {{ metrics.models.xgboost.f1_macro }}% and Accuracy Score {{ metrics.models.xgboost.accuracy }}%.
+            Results of training for XGBoost are F1 Score {{ metrics.models.xgboost.f1_macro }}% and Accuracy Score {{ metrics.models.xgboost.accuracy }}%{% if metrics.models.xgboost.short_text_accuracy %} (Short-text/Tweet Accuracy: {{ metrics.models.xgboost.short_text_accuracy }}%){% endif %}.
         </p>
         {% else %}
         <p class="article-content">

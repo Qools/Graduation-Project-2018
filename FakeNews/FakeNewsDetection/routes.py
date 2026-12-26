@@ -2,10 +2,10 @@ from flask import flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 
 from FakeNewsDetection import app, bcrypt, db
-from FakeNewsDetection.Classifiers.LogisticReg import logisticTest
-from FakeNewsDetection.Classifiers.model_store import get_model_metrics
-from FakeNewsDetection.Classifiers.RandomFor import randomTest
-from FakeNewsDetection.Classifiers.XgBoost import XgTest
+from FakeNewsDetection.Classifiers.model_store import (
+    get_model_metrics,
+    predict_news_with_proba,
+)
 from FakeNewsDetection.forms import (
     CheckForm,
     LoginForm,
@@ -83,14 +83,30 @@ def account():
     return render_template("account.html", title="Account", form=form)
 
 
-def _handle_prediction(form, classifier_fn, title, endpoint):
+def _handle_prediction(form, model_name, title, endpoint):
     dt = [form.data.data]
-    prediction = classifier_fn(dt)
-    if prediction == 0:
-        result_text = "The news is true"
+    prediction, real_prob, fake_prob, matched = predict_news_with_proba(model_name, dt)
+    confidence = (real_prob if prediction == 0 else fake_prob) * 100.0
+
+    if matched < 3:
+        verdict = "real" if prediction == 0 else "fake"
+        result_text = (
+            f"Low confidence — leaning {verdict} ({confidence:.1f}%). "
+            "Very few known words matched; paste more text for better accuracy."
+        )
+        category = "warning"
+    elif confidence < 60.0:
+        verdict = "real" if prediction == 0 else "fake"
+        result_text = (
+            f"Uncertain — leaning {verdict} ({confidence:.1f}% confidence). "
+            "Tip: paste a full paragraph or article for higher accuracy."
+        )
+        category = "warning"
+    elif prediction == 0:
+        result_text = f"The news is true ({confidence:.1f}% confidence)"
         category = "success"
     else:
-        result_text = "The news is fake"
+        result_text = f"The news is fake ({confidence:.1f}% confidence)"
         category = "danger"
 
     news = News(
@@ -111,7 +127,7 @@ def logRegression():
     form = CheckForm()
     if form.validate_on_submit():
         return _handle_prediction(
-            form, logisticTest, "Logistic Regression", "logRegression"
+            form, "logistic_regression", "Logistic Regression", "logRegression"
         )
     return render_template("logReg.html", title="Logistic Regression", form=form)
 
@@ -122,7 +138,7 @@ def randomForest():
     form = CheckForm()
     if form.validate_on_submit():
         return _handle_prediction(
-            form, randomTest, "Random Forest", "randomForest"
+            form, "random_forest", "Random Forest", "randomForest"
         )
     return render_template("ranFor.html", title="Random Forest", form=form)
 
@@ -132,5 +148,5 @@ def randomForest():
 def xgBoost():
     form = CheckForm()
     if form.validate_on_submit():
-        return _handle_prediction(form, XgTest, "XGBoost", "xgBoost")
+        return _handle_prediction(form, "xgboost", "XGBoost", "xgBoost")
     return render_template("xgboost.html", title="XGBoost", form=form)
