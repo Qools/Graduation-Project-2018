@@ -4,9 +4,8 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>18f4d9f9-8186-41e4-b40a-1e25cebdab6c</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>
-    </StartupFile>
-    <SearchPath>..\</SearchPath>
+    <StartupFile>Cleaning_The_Data\FakeNews_Notebook.py</StartupFile>
+    <SearchPath>..</SearchPath>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
     <Name>GradProjectFakeNewsDetection</Name>
@@ -41,6 +40,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Cleaning_The_Data\The_Guardian_Data_Preperation.py">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Modeling_and_Grid_Search\Combinig the dataset and Modeling.py">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Modeling_and_Grid_Search\Combinig_The_Data_Set_and_Modeling.py">
