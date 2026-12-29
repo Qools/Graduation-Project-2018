@@ -1,0 +1,18 @@
+{
+  "dataset_rows": 39987,
+  "features": 5398,
+  "models": {
+    "logistic_regression": {
+      "f1_macro": 96.56,
+      "accuracy": 97.14
+    },
+    "random_forest": {
+      "f1_macro": 94.05,
+      "accuracy": 95.19
+    },
+    "xgboost": {
+      "f1_macro": 96.64,
+      "accuracy": 97.2
+    }
+  }
+}

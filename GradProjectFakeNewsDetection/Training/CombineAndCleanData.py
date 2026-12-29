@@ -1,72 +1,132 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
+#!/usr/bin/env python3
+import argparse
+import sys
+from pathlib import Path
+
 import pandas as pd
-from collections import Counter
-import re
-import numpy as np
-from sklearn.utils import shuffle
-from sklearn.linear_model import LogisticRegression
-from sklearn.cross_validation import cross_val_score
-from sklearn.cross_validation import train_test_split
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.feature_extraction.stop_words import ENGLISH_STOP_WORDS
-from sklearn.metrics import f1_score, accuracy_score , recall_score , precision_score
-import matplotlib.pyplot as plt
-from xgboost import XGBClassifier
-from sklearn.ensemble import RandomForestClassifier
 
-# Reading NYT dataset
-df_nyt = pd.read_csv("/Users/asus/source/repos/Detecting_Fake_News-master/NYTDataset/NYT_Combined_Clean_APR_4_No_Slash.csv")
+REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
-# Adding label to real news to the dataset and showing the column names
-df_nyt["fakeness"] = 0
-print df_nyt.columns
+from GradProjectFakeNewsDetection.utils import DATA_DIR, ensure_parent_dir
 
-# Reading The Guardian dataset
-df_tguard = pd.read_csv("/Users/asus/source/repos/Detecting_Fake_News-master/GuardianDataset/Clean_TheGuardian_Combined_No_Slash.csv")
+FAKE_DROP_COLUMNS = [
+    "Unnamed: 0",
+    "ord_in_thread",
+    "language",
+    "crawled",
+    "site_url",
+    "country",
+    "thread_title",
+    "spam_score",
+    "replies_count",
+    "participants_count",
+    "likes",
+    "comments",
+    "shares",
+    "type",
+]
+NYT_DROP_COLUMNS = ["Unnamed: 0", "word_count"]
+GUARDIAN_DROP_COLUMNS = [
+    "Unnamed: 0",
+    "apiUrl",
+    "fields",
+    "isHosted",
+    "pillarId",
+    "pillarName",
+    "sectionId",
+    "sectionName",
+    "type",
+    "webTitle",
+    "webUrl",
+]
 
-# Adding label to real news to the dataset and showing the column names
-df_tguard["fakeness"] = 0
-print df_tguard.columns
 
-df_fake = pd.read_csv("/Users/asus/source/repos/Detecting_Fake_News-master/fakeDataset/FakeNews_Clean_All.csv")
+def combine_and_clean_datasets(
+    nyt_csv=DATA_DIR / "NYT_Combined_Clean_APR_4_No_Slash.csv",
+    guardian_csv=DATA_DIR / "Clean_TheGuardian_Combined_No_Slash.csv",
+    fake_csv=DATA_DIR / "FakeNews_Clean_All.csv",
+    output_csv=DATA_DIR / "Complete_DataSet_Clean.csv",
+):
+    # Reading NYT dataset
+    df_nyt = pd.read_csv(nyt_csv)
 
-# Label was there for fake news dataset and showing the column names
-print df_fake.columns
+    # Adding label to real news to the dataset and showing the column names
+    df_nyt["fakeness"] = 0
+    print("NYT columns:", df_nyt.columns)
 
-# Changing the name of the column for concating later
-df_tguard = df_tguard.rename(columns={'bodyText' : 'body','webPublicationDate':'pub_date'})
-df_nyt = df_nyt.rename(columns={'head_clean':'headline', '_id':'id'})
-df_fake = df_fake.rename(columns={'text':'body','title':'headline','uuid':'id','published':'pub_date'})
-print df_fake.columns,df_nyt.columns,df_tguard.columns
+    # Reading The Guardian dataset
+    df_tguard = pd.read_csv(guardian_csv)
 
-# Dropping unnecesary columns
-df_fake.drop([u'Unnamed: 0', u'ord_in_thread', u'language', u'crawled',  u'site_url',
-             u'country', u'thread_title', u'spam_score', u'replies_count', u'participants_count', 
-             u'likes', u'comments', u'shares', u'type'],inplace=True,axis=1)
+    # Adding label to real news to the dataset and showing the column names
+    df_tguard["fakeness"] = 0
+    print("Guardian columns:", df_tguard.columns)
 
-df_nyt.drop([u'Unnamed: 0', u'word_count'],inplace=True,axis=1)
+    # Reading Fake News dataset (fakeness label = 1 is already present)
+    df_fake = pd.read_csv(fake_csv)
+    if "fakeness" not in df_fake.columns:
+        df_fake["fakeness"] = 1
+    print("Fake columns:", df_fake.columns)
 
-df_tguard.drop([u'Unnamed: 0', u'apiUrl', u'fields', u'isHosted',u'pillarId', u'pillarName', u'sectionId', 
-                u'sectionName', u'type', u'webTitle', u'webUrl'],inplace=True,axis=1)
+    # Standardizing column names before concatenation
+    df_tguard = df_tguard.rename(
+        columns={"bodyText": "body", "webPublicationDate": "pub_date"}
+    )
+    df_nyt = df_nyt.rename(columns={"head_clean": "headline", "_id": "id"})
+    df_fake = df_fake.rename(
+        columns={"text": "body", "title": "headline", "uuid": "id", "published": "pub_date"}
+    )
+    print(df_fake.columns, df_nyt.columns, df_tguard.columns)
 
-# Overview for data
-print df_fake.head()
-# Overview for data
-print df_nyt.head()
+    # Dropping unnecessary columns
+    df_fake = df_fake.drop(FAKE_DROP_COLUMNS, axis=1, errors="ignore")
+    df_nyt = df_nyt.drop(NYT_DROP_COLUMNS, axis=1, errors="ignore")
+    df_tguard = df_tguard.drop(GUARDIAN_DROP_COLUMNS, axis=1, errors="ignore")
 
-# Overview for data
-print df_tguard.head()
+    # Overview for data
+    print(df_fake.head())
+    print(df_nyt.head())
+    print(df_tguard.head())
 
-# Concat the datasents
-df_all = df_fake.append(df_tguard, ignore_index=True)
-df_all = df_all.append(df_nyt,ignore_index=True)
+    # Concatenate the datasets (pd.concat replaces removed DataFrame.append in pandas 2+)
+    df_all = pd.concat([df_fake, df_tguard, df_nyt], ignore_index=True)
 
-#Dropping the Nan values and info
-df_all.dropna(inplace=True)
-print(df_all.shape)
-print df_all.info()
+    # Dropping NaN values and printing dataset summary
+    df_all = df_all.dropna(subset=["body", "headline", "fakeness"]).reset_index(drop=True)
+    print("Combined shape:", df_all.shape)
+    df_all.info()
+    print(df_all.head())
 
-print df_all.head()
+    out_path = ensure_parent_dir(output_csv)
+    df_all.to_csv(out_path, index=False)
+    print(f"Saved combined dataset to {out_path}")
+    return df_all
 
-df_all.to_csv("/Users/asus/source/repos/Detecting_Fake_News-master/Complete_DataSet_Clean.csv")
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Combine cleaned NYT, Guardian, and Kaggle fake news datasets."
+    )
+    parser.add_argument(
+        "--nyt", type=Path, default=DATA_DIR / "NYT_Combined_Clean_APR_4_No_Slash.csv"
+    )
+    parser.add_argument(
+        "--guardian", type=Path, default=DATA_DIR / "Clean_TheGuardian_Combined_No_Slash.csv"
+    )
+    parser.add_argument("--fake", type=Path, default=DATA_DIR / "FakeNews_Clean_All.csv")
+    parser.add_argument(
+        "--output", type=Path, default=DATA_DIR / "Complete_DataSet_Clean.csv"
+    )
+    args = parser.parse_args()
+
+    combine_and_clean_datasets(
+        nyt_csv=args.nyt,
+        guardian_csv=args.guardian,
+        fake_csv=args.fake,
+        output_csv=args.output,
+    )
+
+
+if __name__ == "__main__":
+    main()

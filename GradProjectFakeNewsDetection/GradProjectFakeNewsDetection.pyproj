@@ -4,15 +4,13 @@
     <SchemaVersion>2.0</SchemaVersion>
     <ProjectGuid>18f4d9f9-8186-41e4-b40a-1e25cebdab6c</ProjectGuid>
     <ProjectHome>.</ProjectHome>
-    <StartupFile>
-    </StartupFile>
-    <SearchPath>
-    </SearchPath>
+    <StartupFile>Cleaning_The_Data\FakeNews_Notebook.py</StartupFile>
+    <SearchPath>..</SearchPath>
     <WorkingDirectory>.</WorkingDirectory>
     <OutputPath>.</OutputPath>
     <Name>GradProjectFakeNewsDetection</Name>
     <RootNamespace>GradProjectFakeNewsDetection</RootNamespace>
-    <InterpreterId>Global|PythonCore|2.7</InterpreterId>
+    <InterpreterId>Global|PythonCore|3.12</InterpreterId>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
@@ -23,15 +21,18 @@
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
   <ItemGroup>
-    <Folder Include="C:\Users\asus\Desktop\Class 4\2\Graduation Project II\GradProjectFakeNewsDetection\GradProjectFakeNewsDetection\Cleaning_The_Data" />
-    <Folder Include="C:\Users\asus\Desktop\Class 4\2\Graduation Project II\GradProjectFakeNewsDetection\GradProjectFakeNewsDetection\Modeling_and_Grid_Search" />
-    <Folder Include="C:\Users\asus\Desktop\Class 4\2\Graduation Project II\GradProjectFakeNewsDetection\GradProjectFakeNewsDetection\Scraping_Data" />
     <Folder Include="Cleaning_The_Data\" />
     <Folder Include="Modeling_and_Grid_Search\" />
     <Folder Include="Training\" />
     <Folder Include="Scraping_Data\" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="__init__.py">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="utils.py">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Cleaning_The_Data\FakeNews_Notebook.py">
       <SubType>Code</SubType>
     </Compile>
@@ -41,10 +42,16 @@
     <Compile Include="Cleaning_The_Data\The_Guardian_Data_Preperation.py">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Modeling_and_Grid_Search\Combinig the dataset and Modeling.py">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Modeling_and_Grid_Search\Combinig_The_Data_Set_and_Modeling.py">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Modeling_and_Grid_Search\Grid_Search.py">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Scraping_Data\Build_Modern_Dataset.py">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Scraping_Data\Scraping_NYT_Data.py">
@@ -67,9 +74,7 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <InterpreterReference Include="Global|ContinuumAnalytics|Anaconda27-64" />
-    <InterpreterReference Include="Global|PythonCore|2.7" />
-    <InterpreterReference Include="Global|PythonCore|3.6" />
+    <InterpreterReference Include="Global|PythonCore|3.12" />
   </ItemGroup>
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)\Python Tools\Microsoft.PythonTools.targets" />
   <!-- Uncomment the CoreCompile target to enable the Build command in

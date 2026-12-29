@@ -1,8 +1,10 @@
-﻿
+
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 15
-VisualStudioVersion = 15.0.27428.2037
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
+Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "FakeNews", "FakeNews\FakeNews.pyproj", "{435715E3-ED47-4D55-95E4-E41150F1C1B2}"
+EndProject
 Project("{888888A0-9F3D-457C-B088-3A5042F75D52}") = "GradProjectFakeNewsDetection", "GradProjectFakeNewsDetection\GradProjectFakeNewsDetection.pyproj", "{18F4D9F9-8186-41E4-B40A-1E25CEBDAB6C}"
 EndProject
 Global
@@ -11,6 +13,8 @@ Global
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{435715E3-ED47-4D55-95E4-E41150F1C1B2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{435715E3-ED47-4D55-95E4-E41150F1C1B2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{18F4D9F9-8186-41E4-B40A-1E25CEBDAB6C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{18F4D9F9-8186-41E4-B40A-1E25CEBDAB6C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
